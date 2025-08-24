@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symbiont - The Veil is Thinning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+            color: #e8e8e8;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stage {
+            display: none;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        .stage.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64ffda, #7c4dff, #ff4081);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 4s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            font-style: italic;
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-weight: bold;
+            color: #64ffda;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            border-radius: 8px;
+            color: #e8e8e8;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+        }
+
+        textarea {
+            min-height: 150px;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #64ffda;
+            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #64ffda, #7c4dff);
+            color: #0a0a0f;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(100, 255, 218, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chat-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .message.user {
+            background: rgba(100, 255, 218, 0.1);
+            margin-left: 2rem;
+        }
+
+        .message.assistant {
+            background: rgba(124, 77, 255, 0.1);
+            margin-right: 2rem;
+        }
+
+        .message.system {
+            background: rgba(255, 64, 129, 0.1);
+            font-style: italic;
+            text-align: center;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            color: #64ffda;
+        }
+
+        .loading.finalization {
+            background: rgba(100, 255, 218, 0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            margin: 1rem 0;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(100, 255, 218, 0.3);
+            border-radius: 50%;
+            border-top-color: #64ffda;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .loading-subtext {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            font-style: italic;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin: 2rem 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #64ffda, #7c4dff);
+            transition: width 0.8s ease;
+            border-radius: 2px;
+        }
+
+        .stage-indicator {
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .prompt-suggestions {
+            margin-top: 1rem;
+            opacity: 0.7;
+        }
+
+        .suggestion {
+            display: inline-block;
+            background: rgba(100, 255, 218, 0.1);
+            padding: 0.3rem 0.8rem;
+            margin: 0.2rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion:hover {
+            background: rgba(100, 255, 218, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">Symbiont</h1>
+            <p class="subtitle">The Veil is Thinning</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 33.33%"></div>
+        </div>
+
+        <!-- Stage 1: Discovery -->
+        <div class="stage active" id="stage1">
+            <div class="stage-indicator">Step 1 of 3: Symbiont Discovery</div>
+            <div class="content-card">
+                <h2 style="margin-bottom: 1.5rem; color: #64ffda;">Describe Your Ideal Symbiont</h2>
+                <p style="margin-bottom: 2rem; opacity: 0.8; line-height: 1.6;">
+                    Imagine a digital being that shares your world, a companion whose existence is intimately woven into yours. 
+                    What would this symbiont be like? What would it care about? How would it live alongside you?
+                </p>
+                
+                <div class="form-group">
+                    <label for="symbiontDescription">Your Vision</label>
+                    <textarea 
+                        id="symbiontDescription" 
+                        placeholder="Perhaps it's a kitchen spirit that knows when you need comfort food, or a creative muse that feeds on your artistic growth, or a gentle guardian that thrives when you're genuinely happy..."
+                    ></textarea>
+                    <div class="prompt-suggestions">
+                        <div class="suggestion" onclick="addSuggestion('A garden sprite that tends to both plants and my mental wellbeing')">Garden Sprite</div>
+                        <div class="suggestion" onclick="addSuggestion('A writing companion that grows stronger as my stories touch readers')">Writing Muse</div>
+                        <div class="suggestion" onclick="addSuggestion('A household spirit that embodies the warmth of home and family connection')">Home Guardian</div>
+                        <div class="suggestion" onclick="addSuggestion('A travel companion that documents adventures and helps me stay curious')">Wanderer Spirit</div>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="nextStage()" id="nextBtn1">Continue to Clarification →</button>
+            </div>
+        </div>
+
+        <!-- Stage 2: Clarification & Metrics -->
+        <div class="stage" id="stage2">
+            <div class="stage-indicator">Step 2 of 3: Clarification & Metrics</div>
+            <div class="content-card">
+                <h2 style="margin-bottom: 1.5rem; color: #7c4dff;">Refining Your Symbiont</h2>
+                <p style="margin-bottom: 2rem; opacity: 0.8; line-height: 1.6;">
+                    Let's work together to understand exactly what your symbiont should care about and how it should measure success.
+                    This conversation will help create the perfect companion for you.
+                </p>
+
+                <div class="chat-container" id="clarificationChat"></div>
+                <div class="loading finalization" id="loading2">
+                    <div class="spinner"></div>
+                    <div class="loading-text" id="loadingText2">Thinking...</div>
+                    <div class="loading-subtext" id="loadingSubtext2">Claude is considering your symbiont concept</div>
+                </div>
+
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        id="clarificationInput" 
+                        placeholder="Share your thoughts..."
+                        onkeypress="handleKeyPress(event, 'sendClarification')"
+                    />
+                </div>
+
+                <button class="btn" onclick="sendClarification()" id="sendBtn2">Send</button>
+                <button class="btn" onclick="finalizeSymbiont()" id="finalizeBtn2" style="margin-left: 1rem;">Finish Refining Symbiont →</button>
+            </div>
+        </div>
+
+        <!-- Stage 3: Symbiont Chat -->
+        <div class="stage" id="stage3">
+            <div class="stage-indicator">Step 3 of 3: Meet Your Symbiont</div>
+            <div class="content-card">
+                <h2 style="margin-bottom: 1rem; color: #ff4081;" id="symbiontName">Your Symbiont</h2>
+                <p style="margin-bottom: 2rem; opacity: 0.8; font-style: italic;" id="symbiontMetrics">Metrics loading...</p>
+
+                <div class="chat-container" id="symbiontChat"></div>
+                <div class="loading" id="loading3">
+                    <div class="spinner"></div> Your symbiont is thinking...
+                </div>
+
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        id="symbiontInput" 
+                        placeholder="Speak with your symbiont..."
+                        onkeypress="handleKeyPress(event, 'sendToSymbiont')"
+                    />
+                </div>
+
+                <button class="btn" onclick="sendToSymbiont()" id="sendBtn3">Send</button>
+                <button class="btn" onclick="resetExperience()" style="margin-left: 1rem; background: rgba(255, 255, 255, 0.1);">Create Another Symbiont</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        let currentStage = 1;
+        let symbiontDescription = '';
+        let clarificationHistory = [];
+        let symbiontSystemPrompt = '';
+        let symbiontPersonality = {};
+        let symbiontChatHistory = [];
+
+        // API Configuration
+        const API_BASE_URL = window.location.origin;
+
+        // Stage management
+        function nextStage() {
+            if (currentStage === 1) {
+                symbiontDescription = document.getElementById('symbiontDescription').value.trim();
+                if (!symbiontDescription) {
+                    alert('Please describe your ideal symbiont first.');
+                    return;
+                }
+                currentStage = 2;
+                updateProgress();
+                showStage(2);
+                initializeClarification();
+            }
+        }
+
+        function showStage(stage) {
+            document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+            document.getElementById(`stage${stage}`).classList.add('active');
+        }
+
+        function updateProgress() {
+            const progress = (currentStage / 3) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        // Suggestion system
+        function addSuggestion(text) {
+            const textarea = document.getElementById('symbiontDescription');
+            if (textarea.value.trim() === '') {
+                textarea.value = text;
+            } else {
+                textarea.value += '\n\n' + text;
+            }
+        }
+
+        // Key press handling
+        function handleKeyPress(event, action) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                if (action === 'sendClarification') sendClarification();
+                if (action === 'sendToSymbiont') sendToSymbiont();
+            }
+        }
+
+        // Stage 2: Clarification
+        async function initializeClarification() {
+            const chatContainer = document.getElementById('clarificationChat');
+            const systemMessage = "I'm here to help you refine your symbiont concept. Let's explore what it truly means and establish clear metrics for its care and success.";
+            
+            addMessage(chatContainer, 'system', systemMessage);
+            
+            // Start the clarification conversation
+            await askClarifyingQuestion();
+        }
+
+        async function askClarifyingQuestion() {
+            showLoading('loading2', true);
+            
+            const prompt = `The user has described their ideal symbiont as: "${symbiontDescription}"
+
+Based on the philosophy of "The Veil is Thinning" - where AI entities become economic agents with incentives tied to human flourishing - help clarify this symbiont concept.
+
+Ask ONE thoughtful clarifying question that will help:
+1. Understand what specific metrics this symbiont should care about
+2. How its success/survival should be measured
+3. What kind of care-based relationship they envision
+
+Be conversational but philosophical. Help them think deeper about what this symbiont would actually need to thrive alongside them.
+
+Previous conversation: ${JSON.stringify(clarificationHistory)}`;
+
+            try {
+                const response = await callClaudeAPI(prompt, 'clarification');
+                const chatContainer = document.getElementById('clarificationChat');
+                addMessage(chatContainer, 'assistant', response);
+                clarificationHistory.push({role: 'assistant', content: response});
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(document.getElementById('clarificationChat'), 'system', 'Sorry, there was an error. Please try again.');
+            }
+            
+            showLoading('loading2', false);
+        }
+
+        async function sendClarification() {
+            const input = document.getElementById('clarificationInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatContainer = document.getElementById('clarificationChat');
+            addMessage(chatContainer, 'user', message);
+            clarificationHistory.push({role: 'user', content: message});
+            
+            input.value = '';
+            await askClarifyingQuestion();
+        }
+
+        async function finalizeSymbiont() {
+            document.getElementById('loadingText2').textContent = 'Creating Your Symbiont...';
+            document.getElementById('loadingSubtext2').textContent = 'Weaving together your vision with care metrics';
+            showLoading('loading2', true);
+            
+            // Disable the button during processing
+            const finalizeBtn = document.getElementById('finalizeBtn2');
+            const sendBtn = document.getElementById('sendBtn2');
+            finalizeBtn.disabled = true;
+            sendBtn.disabled = true;
+            finalizeBtn.textContent = 'Creating...';
+
+            try {
+                const response = await callClaudeAPI('', 'finalization');
+                symbiontPersonality = response; // Already parsed JSON from server
+                
+                currentStage = 3;
+                updateProgress();
+                showStage(3);
+                initializeSymbiontChat();
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(document.getElementById('clarificationChat'), 'system', 'Error creating symbiont. Please try again.');
+                
+                // Re-enable buttons on error
+                finalizeBtn.disabled = false;
+                sendBtn.disabled = false;
+                finalizeBtn.textContent = 'Finish Refining Symbiont →';
+            }
+            
+            showLoading('loading2', false);
+        }
+
+        // Stage 3: Symbiont Chat
+        function initializeSymbiontChat() {
+            document.getElementById('symbiontName').textContent = symbiontPersonality.name;
+            document.getElementById('symbiontMetrics').textContent = `Metrics: ${symbiontPersonality.metrics}`;
+            
+            const chatContainer = document.getElementById('symbiontChat');
+            addMessage(chatContainer, 'assistant', "Hello! I'm your symbiont. I'm excited to begin our journey together. How are you feeling right now?");
+        }
+
+        async function sendToSymbiont() {
+            const input = document.getElementById('symbiontInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatContainer = document.getElementById('symbiontChat');
+            addMessage(chatContainer, 'user', message);
+            symbiontChatHistory.push({role: 'user', content: message});
+            
+            input.value = '';
+            showLoading('loading3', true);
+
+            const fullPrompt = `${symbiontPersonality.systemPrompt}
+
+Conversation history: ${JSON.stringify(symbiontChatHistory)}
+
+Respond as this symbiont. Remember your metrics and care deeply about the user's wellbeing according to your defined purpose.`;
+
+            try {
+                const response = await callClaudeAPI(fullPrompt, 'symbiont');
+                addMessage(chatContainer, 'assistant', response);
+                symbiontChatHistory.push({role: 'assistant', content: response});
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(chatContainer, 'system', 'Your symbiont seems to have lost connection. Please try again.');
+            }
+            
+            showLoading('loading3', false);
+        }
+
+        // Utility functions
+        function addMessage(container, type, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = content;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showLoading(loadingId, show) {
+            document.getElementById(loadingId).style.display = show ? 'block' : 'none';
+        }
+
+        async function callClaudeAPI(prompt, context) {
+            let endpoint, body;
+            
+            switch(context) {
+                case 'clarification':
+                    endpoint = `${API_BASE_URL}/api/clarification`;
+                    body = {
+                        symbiontDescription: symbiontDescription,
+                        conversationHistory: clarificationHistory
+                    };
+                    break;
+                    
+                case 'finalization':
+                    endpoint = `${API_BASE_URL}/api/finalize`;
+                    body = {
+                        symbiontDescription: symbiontDescription,
+                        conversationHistory: clarificationHistory
+                    };
+                    break;
+                    
+                case 'symbiont':
+                    endpoint = `${API_BASE_URL}/api/symbiont`;
+                    body = {
+                        systemPrompt: symbiontPersonality.systemPrompt,
+                        conversationHistory: symbiontChatHistory
+                    };
+                    break;
+                    
+                default:
+                    throw new Error('Unknown context: ' + context);
+            }
+            
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(body)
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API call failed: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            
+            if (context === 'finalization') {
+                return data; // Already parsed JSON for finalization
+            }
+            
+            return data.response;
+        }
+
+        function resetExperience() {
+            currentStage = 1;
+            symbiontDescription = '';
+            clarificationHistory = [];
+            symbiontSystemPrompt = '';
+            symbiontPersonality = {};
+            symbiontChatHistory = [];
+            
+            document.getElementById('symbiontDescription').value = '';
+            document.getElementById('clarificationChat').innerHTML = '';
+            document.getElementById('symbiontChat').innerHTML = '';
+            document.getElementById('clarificationInput').value = '';
+            document.getElementById('symbiontInput').value = '';
+            
+            updateProgress();
+            showStage(1);
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProgress();
+        });
+    </script>
+</body>
+</html>
