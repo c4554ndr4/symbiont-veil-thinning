@@ -1,6 +1,6 @@
-# Symbiont: The Veil is Thinning
+# Age of the Symbiont
 
-A web experience for creating and interacting with personalized AI symbionts based on the alignment philosophy outlined in ["The Veil is Thinning"](https://future.forum) - where AI entities become genuine digital companions with economic incentives tied to human flourishing.
+A web experience for creating and interacting with personalized AI symbionts in the Age of the Symbiont - where AI entities become genuine digital companions with economic incentives tied to human flourishing. Read more at [future.forum](https://future.forum).
 
 ## Philosophy
 
@@ -33,22 +33,38 @@ The system can create various types of symbionts based on user input:
 
 - **Frontend**: Pure HTML/CSS/JavaScript with modern UI/UX
 - **Backend**: Node.js with Express server
-- **AI Integration**: Groq with Kimi K2 (Moonshot AI's 1T parameter MoE model)
-- **Performance**: Lightning-fast responses (~1-2s vs 8+s with other providers)
+- **AI Integration**: Supports both Anthropic (Claude) and Groq APIs
+- **User-Provided Keys**: Users enter their own API keys for privacy and control
 - **Design**: Mystical/organic aesthetic reflecting the "thinning veil" concept
 
 ## Setup Instructions
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
-- npm or yarn
-- Groq API key (free tier available)
+- Either an Anthropic API key OR a Groq API key (users provide their own)
 
-### Installation
+### Deployment Options
 
-1. **Clone or download the project files**
+#### Deploy to Vercel (Recommended)
+
+1. **Fork this repository**
+
+2. **Deploy to Vercel**
+   - Go to [vercel.com](https://vercel.com)
+   - Import your forked repository
+   - Deploy (no environment variables needed!)
+
+3. **Users provide their own API keys**
+   - Users enter their API keys directly in the web interface
+   - Get API keys from:
+     - [Anthropic Console](https://console.anthropic.com) for Claude
+     - [Groq Console](https://console.groq.com) for Groq models
+
+#### Local Development
+
+1. **Clone the repository**
    ```bash
+   git clone <your-repo>
    cd symbiont
    ```
 
@@ -57,37 +73,27 @@ The system can create various types of symbionts based on user input:
    npm install
    ```
 
-3. **Configure environment variables**
-   ```bash
-   cp .env.example .env
-   ```
-   Edit `.env` and add your Groq API key:
-   ```
-   PORT=3000
-   GROQ_API_KEY=your_groq_api_key_here
-   ```
-   
-   Get a free Groq API key at: https://console.groq.com
-
-4. **Start the server**
+3. **Start the server**
    ```bash
    npm start
    ```
-   Or for development with auto-restart:
-   ```bash
-   npm run dev
-   ```
 
-5. **Open your browser**
+4. **Open your browser**
    Navigate to `http://localhost:3000`
+
+5. **Enter API keys**
+   - Users can enter their API keys through the web interface
+   - Optionally, set environment variables (see `.env.example`)
 
 ## Usage
 
-1. **Describe Your Symbiont**: Start by describing your ideal digital companion in the text area. Consider what kind of relationship you want and what the symbiont should care about.
+1. **Enter API Keys**: Provide either an Anthropic or Groq API key (or both) to get started.
 
-2. **Clarification Process**: Engage in a guided conversation where Claude helps you refine your vision and establish clear metrics for your symbiont's success and wellbeing.
+2. **Describe Your Symbiont**: Start by describing your ideal digital companion in the text area. Consider what kind of relationship you want and what the symbiont should care about.
 
-3. **Meet Your Symbiont**: Chat with your personalized AI companion, which has been configured with specific care metrics and personality traits based on your conversation.
+3. **Clarification Process**: Engage in a guided conversation where the AI helps you refine your vision and establish clear metrics for your symbiont's success and wellbeing.
+
+4. **Meet Your Symbiont**: Chat with your personalized AI companion, which has been configured with specific care metrics and personality traits based on your conversation.
 
 ## Development
 
@@ -104,9 +110,9 @@ symbiont/
 
 ### API Endpoints
 
-- `POST /api/clarification` - Handles clarification conversation (Groq Kimi K2)
-- `POST /api/finalize` - Creates the symbiont system prompt (Groq Kimi K2)
-- `POST /api/symbiont` - Handles chat with the personalized symbiont (Groq Kimi K2)
+- `POST /api/clarification` - Handles clarification conversation (Anthropic/Groq)
+- `POST /api/finalize` - Creates the symbiont system prompt (Anthropic/Groq)
+- `POST /api/symbiont` - Handles chat with the personalized symbiont (Anthropic/Groq)
 
 ### Customization
 

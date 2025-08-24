@@ -1,14 +1,15 @@
 {
-  "name": "symbiont-veil-thinning",
+  "name": "age-of-the-symbiont",
   "version": "1.0.0",
-  "description": "A web experience for creating and interacting with personalized AI symbionts based on The Veil is Thinning philosophy",
+  "description": "A web experience for creating and interacting with personalized AI symbionts in the Age of the Symbiont",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "build": "echo 'No build step required'"
   },
-  "keywords": ["ai", "symbiont", "philosophy", "alignment", "thinning-veil"],
-  "author": "The Veil is Thinning Project",
+  "keywords": ["ai", "symbiont", "philosophy", "alignment", "future"],
+  "author": "Age of the Symbiont Project",
   "license": "MIT",
   "dependencies": {
     "express": "^4.18.2",

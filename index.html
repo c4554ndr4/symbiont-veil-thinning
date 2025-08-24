@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Symbiont - The Veil is Thinning</title>
+    <title>Age of the Symbiont</title>
     <style>
         * {
             margin: 0;
@@ -250,16 +250,50 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1 class="title">Symbiont</h1>
-            <p class="subtitle">The Veil is Thinning</p>
+            <h1 class="title">Age of the Symbiont</h1>
+            <p class="subtitle">read more at future.forum</p>
         </div>
 
-        <div class="progress-bar">
+        <!-- API Key Configuration -->
+        <div class="content-card" id="apiKeyCard" style="margin-bottom: 2rem;">
+            <h2 style="margin-bottom: 1.5rem; color: #64ffda;">API Configuration</h2>
+            <p style="margin-bottom: 1.5rem; opacity: 0.8; line-height: 1.6;">
+                To use this experience, please provide your own API key. You can use either Anthropic (Claude) or Groq.
+            </p>
+            
+            <div class="form-group">
+                <label for="anthropicKey">Anthropic API Key (Optional)</label>
+                <input 
+                    type="password" 
+                    id="anthropicKey" 
+                    placeholder="sk-ant-..."
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="groqKey">Groq API Key (Optional)</label>
+                <input 
+                    type="password" 
+                    id="groqKey" 
+                    placeholder="gsk_..."
+                />
+            </div>
+
+            <p style="margin-bottom: 1.5rem; opacity: 0.6; font-size: 0.9rem; font-style: italic;">
+                Get your API keys from: <br>
+                • <a href="https://console.anthropic.com" style="color: #64ffda;">Anthropic Console</a><br>
+                • <a href="https://console.groq.com" style="color: #64ffda;">Groq Console</a>
+            </p>
+
+            <button class="btn" onclick="validateAndContinue()" id="apiValidateBtn">Continue →</button>
+        </div>
+
+        <div class="progress-bar" style="display: none;" id="progressContainer">
             <div class="progress-fill" id="progressFill" style="width: 33.33%"></div>
         </div>
 
         <!-- Stage 1: Discovery -->
-        <div class="stage active" id="stage1">
+        <div class="stage" id="stage1" style="display: none;">
             <div class="stage-indicator">Step 1 of 3: Symbiont Discovery</div>
             <div class="content-card">
                 <h2 style="margin-bottom: 1.5rem; color: #64ffda;">Describe Your Ideal Symbiont</h2>
@@ -346,15 +380,42 @@
 
     <script>
         // Application state
-        let currentStage = 1;
+        let currentStage = 0;
         let symbiontDescription = '';
         let clarificationHistory = [];
         let symbiontSystemPrompt = '';
         let symbiontPersonality = {};
         let symbiontChatHistory = [];
+        let apiKeys = {};
 
         // API Configuration
         const API_BASE_URL = window.location.origin;
+
+        // API Key validation and setup
+        function validateAndContinue() {
+            const anthropicKey = document.getElementById('anthropicKey').value.trim();
+            const groqKey = document.getElementById('groqKey').value.trim();
+            
+            if (!anthropicKey && !groqKey) {
+                alert('Please provide at least one API key (Anthropic or Groq) to continue.');
+                return;
+            }
+            
+            apiKeys = {
+                anthropic: anthropicKey || null,
+                groq: groqKey || null
+            };
+            
+            // Hide API key card and show progress bar
+            document.getElementById('apiKeyCard').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'block';
+            
+            // Show stage 1
+            currentStage = 1;
+            document.getElementById('stage1').style.display = 'block';
+            document.getElementById('stage1').classList.add('active');
+            updateProgress();
+        }
 
         // Stage management
         function nextStage() {
@@ -467,23 +528,51 @@ Previous conversation: ${JSON.stringify(clarificationHistory)}`;
 
             try {
                 const response = await callClaudeAPI('', 'finalization');
-                symbiontPersonality = response; // Already parsed JSON from server
+                
+                // Validate the response
+                if (!response || typeof response !== 'object') {
+                    throw new Error('Invalid response format from server');
+                }
+                
+                if (!response.name || !response.metrics || !response.systemPrompt) {
+                    throw new Error('Incomplete symbiont data received');
+                }
+                
+                symbiontPersonality = response;
+                
+                // Hide loading before transitioning
+                showLoading('loading2', false);
                 
                 currentStage = 3;
                 updateProgress();
                 showStage(3);
                 initializeSymbiontChat();
-            } catch (error) {
-                console.error('Error:', error);
-                addMessage(document.getElementById('clarificationChat'), 'system', 'Error creating symbiont. Please try again.');
                 
-                // Re-enable buttons on error
+                console.log('Symbiont created successfully:', symbiontPersonality.name);
+                
+            } catch (error) {
+                console.error('Error creating symbiont:', error);
+                
+                // Hide loading state
+                showLoading('loading2', false);
+                
+                // Show user-friendly error message
+                let errorMessage = 'Error creating symbiont. ';
+                if (error.message.includes('API key')) {
+                    errorMessage += 'Please check your API keys and try again.';
+                } else if (error.message.includes('network') || error.message.includes('fetch')) {
+                    errorMessage += 'Network error. Please check your connection and try again.';
+                } else {
+                    errorMessage += 'Please try again or refresh the page.';
+                }
+                
+                addMessage(document.getElementById('clarificationChat'), 'system', errorMessage);
+                
+                // Re-enable buttons
                 finalizeBtn.disabled = false;
                 sendBtn.disabled = false;
                 finalizeBtn.textContent = 'Finish Refining Symbiont →';
             }
-            
-            showLoading('loading2', false);
         }
 
         // Stage 3: Symbiont Chat
@@ -538,7 +627,11 @@ Respond as this symbiont. Remember your metrics and care deeply about the user's
             document.getElementById(loadingId).style.display = show ? 'block' : 'none';
         }
 
-        async function callClaudeAPI(prompt, context) {
+        // Enhanced API call with timeout and retry logic
+        async function callClaudeAPI(prompt, context, retryCount = 0) {
+            const MAX_RETRIES = 2;
+            const TIMEOUT = 45000; // 45 seconds
+            
             let endpoint, body;
             
             switch(context) {
@@ -546,7 +639,8 @@ Respond as this symbiont. Remember your metrics and care deeply about the user's
                     endpoint = `${API_BASE_URL}/api/clarification`;
                     body = {
                         symbiontDescription: symbiontDescription,
-                        conversationHistory: clarificationHistory
+                        conversationHistory: clarificationHistory,
+                        apiKeys: apiKeys
                     };
                     break;
                     
@@ -554,7 +648,8 @@ Respond as this symbiont. Remember your metrics and care deeply about the user's
                     endpoint = `${API_BASE_URL}/api/finalize`;
                     body = {
                         symbiontDescription: symbiontDescription,
-                        conversationHistory: clarificationHistory
+                        conversationHistory: clarificationHistory,
+                        apiKeys: apiKeys
                     };
                     break;
                     
@@ -562,7 +657,8 @@ Respond as this symbiont. Remember your metrics and care deeply about the user's
                     endpoint = `${API_BASE_URL}/api/symbiont`;
                     body = {
                         systemPrompt: symbiontPersonality.systemPrompt,
-                        conversationHistory: symbiontChatHistory
+                        conversationHistory: symbiontChatHistory,
+                        apiKeys: apiKeys
                     };
                     break;
                     
@@ -570,25 +666,66 @@ Respond as this symbiont. Remember your metrics and care deeply about the user's
                     throw new Error('Unknown context: ' + context);
             }
             
-            const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(body)
-            });
-            
-            if (!response.ok) {
-                throw new Error(`API call failed: ${response.statusText}`);
+            try {
+                // Create timeout promise
+                const timeoutPromise = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('Request timeout')), TIMEOUT);
+                });
+                
+                // Create fetch promise
+                const fetchPromise = fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(body)
+                });
+                
+                // Race between fetch and timeout
+                const response = await Promise.race([fetchPromise, timeoutPromise]);
+                
+                if (!response.ok) {
+                    const errorText = await response.text().catch(() => 'Unknown error');
+                    throw new Error(`API call failed (${response.status}): ${errorText}`);
+                }
+                
+                const data = await response.json();
+                
+                if (context === 'finalization') {
+                    return data; // Already parsed JSON for finalization
+                }
+                
+                return data.response;
+                
+            } catch (error) {
+                console.error(`API call attempt ${retryCount + 1} failed:`, error);
+                
+                // Retry logic for certain types of errors
+                if (retryCount < MAX_RETRIES) {
+                    const shouldRetry = 
+                        error.message.includes('timeout') ||
+                        error.message.includes('network') ||
+                        error.message.includes('fetch') ||
+                        error.message.includes('500') ||
+                        error.message.includes('502') ||
+                        error.message.includes('503');
+                    
+                    if (shouldRetry) {
+                        console.log(`Retrying in ${(retryCount + 1) * 1000}ms...`);
+                        
+                        // Update loading text to show retry
+                        if (context === 'finalization') {
+                            document.getElementById('loadingSubtext2').textContent = 
+                                `Retrying... (attempt ${retryCount + 2}/${MAX_RETRIES + 1})`;
+                        }
+                        
+                        await new Promise(resolve => setTimeout(resolve, (retryCount + 1) * 1000));
+                        return callClaudeAPI(prompt, context, retryCount + 1);
+                    }
+                }
+                
+                throw error;
             }
-            
-            const data = await response.json();
-            
-            if (context === 'finalization') {
-                return data; // Already parsed JSON for finalization
-            }
-            
-            return data.response;
         }
 
         function resetExperience() {
